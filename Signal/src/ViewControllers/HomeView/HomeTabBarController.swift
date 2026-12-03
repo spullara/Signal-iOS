@@ -1341,28 +1341,21 @@ class HomeTabSplitViewController: UISplitViewController, UISplitViewControllerDe
         }
     }
 
-    private var defaultPrimaryColumnWidths: (minimum: CGFloat, maximum: CGFloat, fraction: CGFloat)?
+    private var fixedPrimaryColumnWidth: CGFloat?
 
     /// Narrows the primary column to `width`, or restores its default size when `width` is `nil`.
     func setPrimaryColumnFixedWidth(_ width: CGFloat?, animated: Bool) {
         let apply = {
+            self.fixedPrimaryColumnWidth = width
             if let width {
-                if self.defaultPrimaryColumnWidths == nil {
-                    self.defaultPrimaryColumnWidths = (
-                        self.minimumPrimaryColumnWidth,
-                        self.maximumPrimaryColumnWidth,
-                        self.preferredPrimaryColumnWidthFraction,
-                    )
-                }
                 self.minimumPrimaryColumnWidth = width
                 self.maximumPrimaryColumnWidth = width
                 self.preferredPrimaryColumnWidth = width
-            } else if let defaults = self.defaultPrimaryColumnWidths {
-                self.defaultPrimaryColumnWidths = nil
+            } else {
+                // `preferredPrimaryColumnWidthFraction` applies again once the fixed width is cleared.
                 self.preferredPrimaryColumnWidth = UISplitViewController.automaticDimension
-                self.minimumPrimaryColumnWidth = defaults.minimum
-                self.maximumPrimaryColumnWidth = defaults.maximum
-                self.preferredPrimaryColumnWidthFraction = defaults.fraction
+                self.minimumPrimaryColumnWidth = Self.minColumnWidth
+                self.applyMaxColumnWidth()
             }
             self.view.layoutIfNeeded()
         }
@@ -1461,6 +1454,7 @@ class HomeTabSplitViewController: UISplitViewController, UISplitViewControllerDe
     }
 
     private func applyMaxColumnWidth() {
+        guard fixedPrimaryColumnWidth == nil else { return }
         maximumPrimaryColumnWidth = if isPartiallyFolded {
             UISplitViewController.automaticDimension
         } else {
